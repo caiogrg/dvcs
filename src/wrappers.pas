@@ -23,7 +23,7 @@ procedure copiaFuncoes(funcs: pPyMethodDef);
 
 implementation
 
-uses wrapdvarq, wrapdvcrt, wrapdvform, wrapdvhora, wrapdvscript, wrapdvwin, sysutils;
+uses wrapdvarq, wrapdvcrt, wrapdvform, wrapdvhora, wrapdvscript, wrapdvsapi, wrapdvwin, sysutils;
 
 const 
   MAX_FUNCOES = 100;
@@ -73,6 +73,7 @@ begin
   wrapdvCrt.register;
   wrapDvForm.register;
   wrapDvHora.register;
+  wrapdvsapi.register;
   wrapDvScript.register;
   wrapdvWin.register;
 
