@@ -301,6 +301,7 @@ begin
     n := CoInitialize (NIL);
     gravarArqLog ('SAPI COM: CoInitialize HRESULT=$' + IntToHex(n, 8), 'sapi5.log');
     sintArquivoConfig := arquivoConfig;
+    dvcrt.DefineArquivoConfig(arquivoConfig);
     amplPreConfig;
     sintAceitaLegado :=
         upperCase (copy (sintAmbiente ('DOSVOX', 'LEGADO'), 1, 1)) = 'S';

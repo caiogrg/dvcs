@@ -50,6 +50,7 @@ var
   WindowTitle: array[0..79] of Char;        { CRT window title }
 
 procedure InitWinCrt;
+procedure DefineArquivoConfig(arquivo: string);
 procedure DoneWinCrt;
 procedure AssignCrt(var F: Text);
 
@@ -1881,6 +1882,11 @@ begin
     result := dir;
 end;
 
+procedure DefineArquivoConfig(arquivo: string);
+begin
+  arquivoConfigDVCS := arquivo;
+end;
+
 { Look for Dosvox default parameters }
 
 procedure dosvoxSelection;
@@ -1897,7 +1903,10 @@ const
     largLetra1024 = 13;
     altLetra734 = 28;
 begin
-    dosvoxIniFilename := dosvoxIniDir + '\'+DOSVOXINIFILE;
+    if arquivoConfigDVCS <> '' then
+        dosvoxIniFileName := arquivoConfigDVCS
+    else
+        dosvoxIniFilename := dosvoxIniDir + '\'+DOSVOXINIFILE;
 
     varColors := true;
     videoIsSlow := false;
