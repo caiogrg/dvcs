@@ -23,7 +23,7 @@ procedure copiaFuncoes(funcs: pPyMethodDef);
 
 implementation
 
-uses wrapdvarq, wrapdvcrt, wrapdvform, wrapdvhora, wrapdvscript, wrapdvsapi,
+uses wrapdvarq, wrapdvcrt, wrapdvform, wrapdvhora, wrapdvsapi,
 wrapdvwin, sysutils;
 
 const
@@ -64,8 +64,11 @@ begin
 end;
 
 function converteStringparaOPython(s: string): pPyObject;
+var u: string;
 begin
-  converteStringParaOPython := pyUnicode_fromString(@ansiToUTF8(s)[1]);
+  // PChar(u) aceita string vazia; @u[1] quebrava o sintReadln quando so se apertava Enter
+  u := ansiToUTF8(s);
+  converteStringParaOPython := pyUnicode_fromString(PChar(u));
 end;
 
 procedure registerAll;
@@ -75,7 +78,6 @@ begin
   wrapDvForm.register;
   wrapDvHora.register;
   wrapdvsapi.register;
-  wrapDvScript.register;
   wrapdvWin.register;
 
   with dvcs do
