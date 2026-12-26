@@ -18,7 +18,7 @@ uses Windows, SysUtils, messages, shellApi,
      dvcrt, dvwav, dvAmplia,
      dvtradut, dvinter, dvlenum, dvhora, minireg,
 {$IfNDef VIDENTE}
-     dvsapi,
+     dvsapi, dvsapglb,
 {$EndIf}
      classes, mmsystem, activex, dvArqLog;
 
@@ -92,6 +92,10 @@ var
     sintFalaPont: boolean;
     sintCursorX: integer;
     sapiPresente: boolean;
+    tradutorPronto: boolean;   // false se faltarem os difones
+    ecoNaSapi: boolean;        // o que a SAPI está falando é um caractere ecoado
+    soletrando: boolean;       // no soletra, uma letra não corta a outra
+    tomMaiuscula: integer;     // quanto a SAPI 5 sobe o tom nas maiúsculas (0 = igual)
     falandoSapi: boolean;
     velocAtual: integer;
     sintApagaAuto: boolean;
@@ -293,7 +297,7 @@ procedure sintInic (veloc: integer; dirSons, arquivoConfig: string);
 begin
 end;
 {$Else}
-var n: integer;
+var n, erroTradutor: integer;
     vozSapi, velocSapi, tomSapi, tipoSapi: integer;
     s: string;
     erro: integer;
@@ -314,16 +318,8 @@ begin
     if (veloc < 1) or (veloc > 5) then veloc := 3;
     sintVeloc (veloc);
 
-    n := tradinic;
-    if n <> 0 then
-        begin
-            writeln ('Erro de inicialização: ', n );
-            writeln ('Banco de dados de voz: ', sintBDSom);
-            tradfim;
-
-            readln;
-            doneWincrt;
-        end;
+    erroTradutor := tradinic;   // o aviso fica para depois de tentar a SAPI
+    tradutorPronto := erroTradutor = 0;
 
     nomeDirSom := dirSons;
     if nomeDirSom <> '' then
@@ -369,6 +365,21 @@ begin
                 velocSapi := 0;
             sapiPresente := sapiInic (vozSapi, velocSapi, tomSapi, tipoSapi, sintNomeArq);
             sintTipoSapi := tipoSapi;
+        end;
+
+    // config.ini, [SERVFALA] TOMMAIUSCULA: de -10 a 10; sem a linha, fica 0
+    val (sintAmbiente ('SERVFALA', 'TOMMAIUSCULA'), tomMaiuscula, n);
+    if (n <> 0) or (tomMaiuscula < -10) or (tomMaiuscula > 10) then
+        tomMaiuscula := 0;
+
+    // sem difones e sem SAPI não há como falar: avisa e fecha
+    if (not tradutorPronto) and (not sapiPresente) then
+        begin
+            writeln ('Erro de inicialização: ', erroTradutor);
+            writeln ('Banco de dados de voz: ', sintBDSom);
+            tradfim;
+            readln;
+            doneWincrt;
         end;
 end;
 {$EndIf}
@@ -721,6 +732,51 @@ end;
 {--------------------------------------------------------}
 {                ecoa um Caractere
 {--------------------------------------------------------}
+{                ecoa um Caractere
+{--------------------------------------------------------}
+
+{ nome falado dos caracteres que a SAPI costuma calar }
+
+function nomeCarac (c: char): string;
+begin
+    case c of
+        #12:  result := 'nova página';
+        ' ':  result := 'espaço';
+        '.':  result := 'ponto';
+        ',':  result := 'vírgula';
+        ';':  result := 'ponto e vírgula';
+        ':':  result := 'dois pontos';
+        '!':  result := 'exclamação';
+        '?':  result := 'interrogação';
+        '-':  result := 'hífen';
+        '_':  result := 'sublinhado';
+        '(':  result := 'abre parênteses';
+        ')':  result := 'fecha parênteses';
+        '"':  result := 'aspas';
+        '''': result := 'apóstrofo';
+        '/':  result := 'barra';
+        '\':  result := 'barra invertida';
+    else
+        result := c;
+    end;
+end;
+
+{ fala o caractere pela SAPI; na SAPI 5, as maiúsculas saem mais agudas }
+
+procedure falaCarac (c: char);
+var maiuscula: boolean;
+begin
+    // A..Z e as maiúsculas acentuadas (#215 é o sinal de vezes)
+    maiuscula := c in ['A'..'Z', #192..#214, #216..#222];
+    if maiuscula and (tomMaiuscula <> 0) and (not (sintTipoSapi in [3, 4, 54])) then
+        begin
+            sapi5AceitaXML := true;    // só nesta fala, para a SAPI ler a marcação
+            sapiFala (RawByteString('<pitch middle="' + IntToStr(tomMaiuscula) + '">' + c + '</pitch>'));
+            sapi5AceitaXML := false;
+        end
+    else
+        sapiFala (RawByteString(nomeCarac(c)));
+end;
 
 procedure sintCarac (c: char);
 {$IfDef VIDENTE}
@@ -730,15 +786,31 @@ end;
 var
     s: string;
 begin
-    esperaSapi;
     if ord(c) in [1..11, 13..31] then exit;
-    
+
+    // caractere novo corta o eco anterior; frases continuam até o fim
+    if ecoNaSapi and falandoSapi and (not soletrando) then
+        begin
+            sapiReset;
+            falandoSapi := false;
+        end;
+    esperaSapi;
+    ecoNaSapi := false;
+
+    // nomeDirLetras segue o config.ini
     str (ord(c), s);
-    s := dirletras + '_' + s + '.wav';
+    s := nomeDirLetras + '_' + s + '.wav';
     if FileExists(s) then
         wavePlayFile (s)
     else
-        wavePlayFile (dirletras + '_unknown.wav');
+    if sapiPresente then
+        begin
+            falaCarac (c);
+            falandoSapi := true;
+            ecoNaSapi := true;
+        end
+    else
+        wavePlayFile (nomeDirLetras + '_unknown.wav');
 end;
 {$EndIf}
 
@@ -895,14 +967,16 @@ end;
 {$Else}
 var i: integer;
 begin
+    soletrando := true;
     for i := 1 to length (s) do
         begin
-            if keypressed then exit;
+            if keypressed then break;
             if s[i] = #$09 then
                 sintSom('_FON' + intToStr(ord(s[i])))
             else
                 sintCarac (s[i]);
         end;
+    soletrando := false;
 end;
 {$EndIf}
 
@@ -1083,11 +1157,14 @@ begin
             while sintFalando do waitMessage;
             if not keypressed then
                 begin
+                    ecoNaSapi := false;
                     sapiFala (RawByteString(s));
                     falandoSapi := true;
                 end;
             exit;
         end;
+
+    if not tradutorPronto then exit;   // sem difones só a SAPI fala
 
     ultLetra := ' ';
     nrepUlt := 0;
@@ -1341,7 +1418,7 @@ begin
             if c in ['0'..'9', {'A'..'D',} '#', '*'] then
                 begin
                     if c = '*' then c := 'X';
-                    wavePlayFile (dirletras + 'dtmf_' + c + '.wav');
+                    wavePlayFile (nomeDirLetras + 'dtmf_' + c + '.wav');
                     while sintFalando do waitMessage;
                     delay (100);
                 end

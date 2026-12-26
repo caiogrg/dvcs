@@ -601,9 +601,9 @@ begin
     if ioresult <> 0 then;
     getdir (0, dirDiscoLetras);
 
+    // sem a pasta de letras a fala continua: o sintCarac usa a SAPI
     {$I-} chdir (dirLetras); {$I+}
-    if ioresult <> 0 then
-        goto fim;
+    if ioresult <> 0 then;
     if dirLetras [length (dirLetras)] <> '\' then
         dirLetras:= dirLetras + '\';
 
