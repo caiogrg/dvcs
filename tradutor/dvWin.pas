@@ -299,9 +299,11 @@ var n: integer;
     erro: integer;
 begin
     n := CoInitialize (NIL);
-    gravarArqLog ('SAPI COM: CoInitialize HRESULT=$' + IntToHex(n, 8), 'sapi5.log');
+    // caminho completo: com nome relativo o Windows procura o .ini na pasta do Windows
     sintArquivoConfig := arquivoConfig;
-    dvcrt.DefineArquivoConfig(arquivoConfig);
+    if arquivoConfig <> '' then
+        sintArquivoConfig := ExpandFileName (arquivoConfig);
+    dvcrt.DefineArquivoConfig(sintArquivoConfig);
     amplPreConfig;
     sintAceitaLegado :=
         upperCase (copy (sintAmbiente ('DOSVOX', 'LEGADO'), 1, 1)) = 'S';
@@ -537,7 +539,12 @@ var
 label tiraArrobas;
 
 begin
-    s := sintAmbienteArq (nomeSecao, nomeAmbiente, '', dosvoxIniDir + '\'+DOSVOXINIFILE);
+    // primeiro o arquivo passado ao sintInic (config.ini); o que faltar vem do Dosvox.ini
+    s := '';
+    if sintArquivoConfig <> '' then
+        s := sintAmbienteArq (nomeSecao, nomeAmbiente, '', sintArquivoConfig);
+    if s = '' then
+        s := sintAmbienteArq (nomeSecao, nomeAmbiente, '', dosvoxIniDir + '\'+DOSVOXINIFILE);
 
     { se não achou no ambiente novo, tenta no ini de \windows }
     if (s = '') and (sintAceitaLegado) then

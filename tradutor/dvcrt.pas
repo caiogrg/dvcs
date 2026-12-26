@@ -1955,6 +1955,7 @@ begin
     else
         dosvoxIniFilename := dosvoxIniDir + '\'+DOSVOXINIFILE;
 
+    logDvcs('dosvoxSelection: lendo ' + dosvoxIniFileName);   // so grava com DvcsDebugLog = true
     varColors := true;
     videoIsSlow := false;
     corf := defaultAttrib shr 4;
@@ -2027,7 +2028,8 @@ begin
                         val (strPas (resp), fontHeight, erro)
                 end;
 
-            if fontWeight <> 0 then
+            // PESOLETRA: so le se ninguem definiu o peso antes (o teste era '<> 0' e nunca lia)
+            if fontWeight = 0 then
                 begin
                     n := GetPrivateProfileString('VIDEO', 'PESOLETRA', '700',
                                         resp, 80, pchar(dosvoxIniFileName));
@@ -2038,7 +2040,7 @@ begin
                 begin
                     n := GetPrivateProfileString('VIDEO', 'CANTOTELA', 'SIM',
                                         resp, 80, pchar(dosvoxIniFileName));
-                    if (n <> 0) then maximize := upcase(resp[1]) <> 'S';
+                    if (n <> 0) then maximize := upcase(resp[0]) <> 'S';   // primeira letra de SIM/NAO
                 end;
 
             chset := ANSI_CHARSET;
@@ -2110,6 +2112,8 @@ begin
         ShowWindow(CrtWindow, SW_MAXIMIZE)
     else
         ShowWindow(CrtWindow, SW_SHOW);
+    // repete o pedido: o primeiro ShowWindow pode obedecer a quem iniciou o programa (ex.: Pyvox)
+    ShowWindow(CrtWindow, SW_SHOW);
     UpdateWindow(CrtWindow);
     logDvcs('InitWinCrt: ShowWindow/UpdateWindow ok');
 
@@ -2219,4 +2223,3 @@ begin
   for i := 0 to 15 do
       colorArrange[i] := i;
 end.
-

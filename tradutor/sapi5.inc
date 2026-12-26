@@ -25,6 +25,17 @@ var sintet: ISpeechVoice;
     numVozes: integer;
 
 {----------------------------------------------------------}
+{  log da SAPI: desligado; troque para True para gravar sapi5.log
+{----------------------------------------------------------}
+
+const LOG_SAPI: boolean = false;
+
+procedure logSapi (s: string);
+begin
+    if LOG_SAPI then gravarArqLog (s, 'sapi5.log');
+end;
+
+{----------------------------------------------------------}
 
 function sapiInic (voz, veloc, tom: integer; nomeArq: string): boolean;
 var
@@ -41,7 +52,7 @@ begin
     except
         on E: Exception do
             begin
-                gravarArqLog ('SAPI5: TSpVoice.Create falhou: ' + E.Message, 'sapi5.log');
+                logSapi ('SAPI5: TSpVoice.Create falhou: ' + E.Message);
                 exit;
             end;
     end;
@@ -51,7 +62,7 @@ begin
     except
         on E: Exception do
             begin
-                gravarArqLog ('SAPI5: DefaultInterface.GetVoices falhou: ' + E.Message, 'sapi5.log');
+                logSapi ('SAPI5: DefaultInterface.GetVoices falhou: ' + E.Message);
                 exit;
             end;
     end;
@@ -61,13 +72,13 @@ begin
     except
         on E: Exception do
             begin
-                gravarArqLog ('SAPI5: SOTokens.count falhou: ' + E.Message, 'sapi5.log');
+                logSapi ('SAPI5: SOTokens.count falhou: ' + E.Message);
                 exit;
             end;
     end;
     if numVozes = 0 then
         begin
-            gravarArqLog ('SAPI5: GetVoices retornou zero vozes', 'sapi5.log');
+            logSapi ('SAPI5: GetVoices retornou zero vozes');
             exit;
         end;
 

@@ -57,8 +57,7 @@ def continua():
     if resposta == "n" or resposta == "nao" or resposta == "não":
         termina (f"Obrigado, {nome}! Tchau!")
 
-config = "C:/Users/caiog/OneDrive/Documentos/sv/sint.ini"
-inicia(arq_config = config)
+inicia(arq_config = "config.ini")
 escreve(sv.SAPIPresente())
 escreve ("Olá! Seja muito bem vindo ao Scriptvox em Python!")
 escreve ("Esta mensagem não será falada.", mudo=True)
