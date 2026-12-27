@@ -23,6 +23,7 @@ var sintet: ISpeechVoice;
 
     vozAtual: integer;
     numVozes: integer;
+    tomVoz: integer;    // -10 (grave) a 10 (agudo); 0 = tom normal da voz
 
 {----------------------------------------------------------}
 {  log da SAPI: desligado; troque para True para gravar sapi5.log
@@ -37,6 +38,15 @@ end;
 
 {----------------------------------------------------------}
 
+function limitaTom (tom: integer): integer;
+begin
+    if tom < -10 then tom := -10;
+    if tom > 10 then tom := 10;
+    result := tom;
+end;
+
+{----------------------------------------------------------}
+
 function sapiInic (voz, veloc, tom: integer; nomeArq: string): boolean;
 var
     SOTokens: ISpeechObjectTokens;
@@ -47,6 +57,7 @@ var
 
 begin
     result := false;
+    tomVoz := limitaTom (tom);
     try
         sintet := CoSpVoice.Create;
     except
@@ -154,11 +165,39 @@ end;
 
 {----------------------------------------------------------}
 
+// A SpVoice da SAPI 5 não tem propriedade de tom: ele só pode ser
+// pedido por uma marcação XML em volta do texto.
+
+function textoParaXML (s: string): string;
+var i: integer;
+begin
+    result := '';
+    for i := 1 to length (s) do
+        case s[i] of
+            '&': result := result + '&amp;';
+            '<': result := result + '&lt;';
+            '>': result := result + '&gt;';
+            #0..#8, #11, #12, #14..#31: result := result + ' ';
+        else
+            result := result + s[i];
+        end;
+end;
+
+{----------------------------------------------------------}
+
 procedure sapiFala (s: string);
+var usaXML: boolean;
 begin
     if s = '' then s := ' ';   // tem que tentar falar algo para poder causar evento
+    usaXML := sapi5AceitaXML;
+    if tomVoz <> 0 then
+        begin
+            if not usaXML then s := textoParaXML (s);   // texto comum: protege & < >
+            s := '<pitch absmiddle="' + IntToStr(tomVoz) + '">' + s + '</pitch>';
+            usaXML := true;
+        end;
     try
-        if sapi5AceitaXML then
+        if usaXML then
             sintet.Speak(s, SVSFlagsAsync+SVSFIsXML)
         else
             sintet.Speak(s, SVSFlagsAsync+SVSFIsNotXML);
@@ -203,12 +242,12 @@ begin
               tipoSapi := 5;
               voz := vozAtual;
               velocidade := sintet.Rate;
-              tom := 0;
+              tom := tomVoz;
 
               minVeloc := -10;
               maxVeloc := 10;
-              minTom := 0;
-              maxTom := 0;
+              minTom := -10;
+              maxTom := 10;
           end;
 end;
 
@@ -236,6 +275,7 @@ begin
               sintet.Set_Voice(SoTokens.Item(voz-1));
               {$EndIf}
               sintet.rate := velocidade;
+              tomVoz := limitaTom (tom);
               SOTokens := NIL;
           end;
 end;

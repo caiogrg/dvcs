@@ -25,8 +25,27 @@ begin
   pySapiInfo := converteStringparaOPython(info.nomeVoz);
 end;
 
+// devolve [velocidade, tom, minVeloc, maxVeloc, minTom, maxTom] da voz em uso.
+// Cada tipo de SAPI tem sua faixa. Só chamar se SAPIPresente for verdadeiro.
+function pySapiPegaParam(self: pPyObject): pPyObject;
+cdecl;
 var
-  Methods: array[0..2] of PyMethodDef;
+  p: TParamVoz;
+  lista: pPyObject;
+begin
+  sapiPegaParam(p);
+  lista := PyList_New(0);
+  PyList_Append(lista, pyLong_fromLong(p.velocidade));
+  PyList_Append(lista, pyLong_fromLong(p.tom));
+  PyList_Append(lista, pyLong_fromLong(p.minVeloc));
+  PyList_Append(lista, pyLong_fromLong(p.maxVeloc));
+  PyList_Append(lista, pyLong_fromLong(p.minTom));
+  PyList_Append(lista, pyLong_fromLong(p.maxTom));
+  pySapiPegaParam := lista;
+end;
+
+var
+  Methods: array[0..3] of PyMethodDef;
 
 procedure register;
 begin
@@ -38,10 +57,14 @@ begin
   Methods[1].meth := @pySapiInfo;
   Methods[1].flags := METH_VARARGS;
   Methods[1].doc := 'Retorna o nome da voz SAPI pelo índice';
-  Methods[2].name := nil;
-  Methods[2].meth := nil;
-  Methods[2].flags := 0;
-  Methods[2].doc := nil;
+  Methods[2].name := 'sapiPegaParam';
+  Methods[2].meth := @pySapiPegaParam;
+  Methods[2].flags := METH_NOARGS;
+  Methods[2].doc := 'Retorna velocidade, tom e as faixas da voz atual';
+  Methods[3].name := nil;
+  Methods[3].meth := nil;
+  Methods[3].flags := 0;
+  Methods[3].doc := nil;
   copiaFuncoes(@Methods[0]);
 end;
 
