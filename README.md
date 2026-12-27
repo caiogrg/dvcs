@@ -120,7 +120,7 @@ sv.sintReinic(3, True, 5, 2, 0, 0)  # veloc, usaSapi, tipoSapi, voz, velSapi, to
 
 O projeto é `src/_dvcs.dpr` (32 bits, modo Delphi), com `tradutor/` no caminho de busca das unidades. Depois de compilar, renomeie `_dvcs.dll` para `_dvcs.pyd`.
 
-- **Unidades que não estão no repositório:** `uttsLiane` e `uttsUtils`, usadas por `tradutor/dvserpro.pas`. Elas precisam estar no seu caminho de busca.
+- **Fontes do Dosvox:** o repositório traz só o `tradutor/`, que foi alterado. As demais unidades, como `uttsLiane` e `uttsUtils` (usadas por `tradutor/dvserpro.pas`), vêm dos fontes adaptados para Free Pascal: [winvfont.zip](https://intervox.nce.ufrj.br/~roger/winvfont.zip). Coloque-as no caminho de busca.
 - **Scripts:** `wrapdvscript` está fora da compilação porque depende de `dvscript` e `interp`, ausentes aqui. Por isso não há `executaScript`.
 
 ## Problemas comuns
@@ -132,6 +132,7 @@ O projeto é `src/_dvcs.dpr` (32 bits, modo Delphi), com `tradutor/` no caminho 
 
 - DVCS: Thiago Seus, com contribuições de Fabiano Ferreira, Gustavo Fernandes e Gabriel Schuck.
 - Dosvox e Tradutor: José Antonio Borges e equipe (NCE/UFRJ).
+- Adaptação dos fontes para Free Pascal: Roger Ilan.
 - Fork e módulo `sv`: Caio Gustavo Rodrigues Grizosto.
 
 O DVCS é distribuído sob a LGPL versão 3 (veja `LICENSE.txt`). O código em `tradutor/` mantém a autoria e as condições de seus autores originais.
